@@ -47,7 +47,14 @@ jobs:
       - run: yarn pack
       - name: Publish to NPM (dry run)
         # `yarn publish` does not support --provenance. Trusted publishing needs npm >= 11.5.1.
-        run: npx npm@11.7.0 publish flatbuffers_reflection-*.tgz --provenance --access public --dry-run
+        run: |
+          # npm rejects a publish of a version that already exists, even with --dry-run.
+          VERSION=$(jq -r .version package.json)
+          if npm view "flatbuffers_reflection@${VERSION}" version > /dev/null 2>&1; then
+            echo "flatbuffers_reflection@${VERSION} is already published; skipping the dry run."
+          else
+            npx npm@11.7.0 publish flatbuffers_reflection-*.tgz --provenance --access public --dry-run
+          fi
       - name: Publish to NPM
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: |
